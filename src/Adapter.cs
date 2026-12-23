@@ -393,7 +393,7 @@ file static class DeviceLostFunctions
     {
         try
         {
-            var callback = (Action<DeviceHandle, DeviceLostReason, ReadOnlySpan<byte>>?)ConsumeUserDataIntoObject(userdata);
+            var callback = (Action<DeviceLostReason, ReadOnlySpan<byte>>?)ConsumeUserDataIntoObject(userdata);
 
             if (callback == null)
             {
@@ -403,13 +403,18 @@ file static class DeviceLostFunctions
             var arraySegment = new ArraySegment<byte>(ArrayPool<byte>.Shared.Rent((int)length), 0, (int)length);
             message.AsSpan().CopyTo(arraySegment);
             ThreadPool.UnsafeQueueUserWorkItem(
-                state: (*device, lostReason, arraySegment, callback),
+                state: (lostReason, arraySegment, callback),
                 callBack: static state =>
                 {
-                    var (device, lostReason, arraySegment, callback) = state;
+                    var (lostReason, arraySegment, callback) = state;
                     try
                     {
-                        callback(device, lostReason, arraySegment.AsSpan());
+                        callback(lostReason, arraySegment.AsSpan());
+                    }
+                    catch (Exception e)
+                    {
+                        // An unhandled exception on a thread pool thread would terminate the process
+                        Console.Error.WriteLine($"Unhandled exception in {nameof(DeviceDescriptor.DeviceLostCallback)}: {e}");
                     }
                     finally
                     {
@@ -434,7 +439,7 @@ file static class DeviceErrorFunctions
     {
         try
         {
-            var callback = (Action<DeviceHandle, ErrorType, ReadOnlySpan<byte>>?)GetObjectFromUserData(userdata);
+            var callback = (Action<ErrorType, ReadOnlySpan<byte>>?)GetObjectFromUserData(userdata);
 
             if (callback == null)
             {
@@ -444,13 +449,18 @@ file static class DeviceErrorFunctions
             var arraySegment = new ArraySegment<byte>(ArrayPool<byte>.Shared.Rent((int)length), 0, (int)length);
             message.AsSpan().CopyTo(arraySegment);
             ThreadPool.UnsafeQueueUserWorkItem(
-                state: (*device, type, arraySegment, callback),
+                state: (type, arraySegment, callback),
                 callBack: static state =>
                 {
-                    var (device, type, arraySegment, callback) = state;
+                    var (type, arraySegment, callback) = state;
                     try
                     {
-                        callback(device, type, arraySegment.AsSpan());
+                        callback(type, arraySegment.AsSpan());
+                    }
+                    catch (Exception e)
+                    {
+                        // An unhandled exception on a thread pool thread would terminate the process
+                        Console.Error.WriteLine($"Unhandled exception in {nameof(DeviceDescriptor.UncapturedErrorCallback)}: {e}");
                     }
                     finally
                     {
