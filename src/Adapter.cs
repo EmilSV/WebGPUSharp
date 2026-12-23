@@ -120,12 +120,15 @@ public sealed class Adapter :
                     Mode = CallbackMode.AllowSpontaneous,
                     Callback = &DeviceLostFunctions.DelegateCallback,
                     Userdata1 = deviceLostUserData,
-                    Userdata2 = null
+                    Userdata2 = descriptor.DeviceLostCallback != null ? AllocUserData(_instance) : null
                 },
                 UncapturedErrorCallbackInfo = {
                     Callback = &DeviceErrorFunctions.DelegateCallback,
                     Userdata1 = uncapturedErrorUserData,
-                    Userdata2 = null
+                    // Weak because this handle is never freed. A live Device keeps its Instance alive.
+                    Userdata2 = descriptor.UncapturedErrorCallback != null
+                        ? (void*)GCHandle.ToIntPtr(GCHandle.Alloc(_instance, GCHandleType.Weak))
+                        : null
                 }
             };
 
@@ -389,27 +392,42 @@ file static class DeviceLostFunctions
 {
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
     public static unsafe void DelegateCallback(
-      DeviceHandle* device, DeviceLostReason lostReason, StringViewFFI message, void* userdata, void* _)
+      DeviceHandle* device, DeviceLostReason lostReason, StringViewFFI message, void* userdata1, void* userdata2)
     {
         try
         {
-            var callback = (Action<DeviceHandle, DeviceLostReason, ReadOnlySpan<byte>>?)ConsumeUserDataIntoObject(userdata);
+            var callback = (Action<Device?, DeviceLostReason, ReadOnlySpan<byte>>?)ConsumeUserDataIntoObject(userdata1);
+            var instance = (Instance?)ConsumeUserDataIntoObject(userdata2);
 
-            if (callback == null)
+            if (callback == null || instance == null)
             {
                 return;
             }
+
+            // The device is passed without ownership, so the wrapper needs its own reference.
+            // It is null if creation failed or the last reference to the device was released.
+            Device? managedDevice = null;
+            if (!DeviceHandle.IsNull(*device))
+            {
+                DeviceHandle.Reference(*device);
+                managedDevice = device->ToSafeHandle(instance);
+            }
+
             var length = message.Length;
             var arraySegment = new ArraySegment<byte>(ArrayPool<byte>.Shared.Rent((int)length), 0, (int)length);
             message.AsSpan().CopyTo(arraySegment);
             ThreadPool.UnsafeQueueUserWorkItem(
-                state: (*device, lostReason, arraySegment, callback),
+                state: (managedDevice, lostReason, arraySegment, callback),
                 callBack: static state =>
                 {
-                    var (device, lostReason, arraySegment, callback) = state;
+                    var (managedDevice, lostReason, arraySegment, callback) = state;
                     try
                     {
-                        callback(device, lostReason, arraySegment.AsSpan());
+                        callback(managedDevice, lostReason, arraySegment.AsSpan());
+                    }
+                    catch
+                    {
+                        // Swallow exceptions to avoid crashing the process
                     }
                     finally
                     {
@@ -430,27 +448,37 @@ file static class DeviceErrorFunctions
 {
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
     public static unsafe void DelegateCallback(
-      DeviceHandle* device, ErrorType type, StringViewFFI message, void* userdata, void* _)
+      DeviceHandle* device, ErrorType type, StringViewFFI message, void* userdata1, void* userdata2)
     {
         try
         {
-            var callback = (Action<DeviceHandle, ErrorType, ReadOnlySpan<byte>>?)GetObjectFromUserData(userdata);
+            var callback = (Action<Device, ErrorType, ReadOnlySpan<byte>>?)GetObjectFromUserData(userdata1);
+            var instance = (Instance?)GetObjectFromUserData(userdata2);
 
-            if (callback == null)
+            if (callback == null || instance == null)
             {
                 return;
             }
+
+            // The device is passed without ownership, so the wrapper needs its own reference
+            DeviceHandle.Reference(*device);
+            var managedDevice = device->ToSafeHandle(instance)!;
+
             var length = message.Length;
             var arraySegment = new ArraySegment<byte>(ArrayPool<byte>.Shared.Rent((int)length), 0, (int)length);
             message.AsSpan().CopyTo(arraySegment);
             ThreadPool.UnsafeQueueUserWorkItem(
-                state: (*device, type, arraySegment, callback),
+                state: (managedDevice, type, arraySegment, callback),
                 callBack: static state =>
                 {
-                    var (device, type, arraySegment, callback) = state;
+                    var (managedDevice, type, arraySegment, callback) = state;
                     try
                     {
-                        callback(device, type, arraySegment.AsSpan());
+                        callback(managedDevice, type, arraySegment.AsSpan());
+                    }
+                    catch
+                    {
+                        // Swallow exceptions to avoid crashing the process
                     }
                     finally
                     {

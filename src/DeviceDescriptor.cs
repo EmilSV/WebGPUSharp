@@ -15,7 +15,7 @@ public ref partial struct DeviceDescriptor
     public QueueDescriptor DefaultQueue;
 
     /// <inheritdoc cref="FFI.DeviceDescriptorFFI.DeviceLostCallbackInfo"/>
-    public Action<DeviceLostReason, ReadOnlySpan<byte>>? DeviceLostCallback;
+    public Action<Device?, DeviceLostReason, ReadOnlySpan<byte>>? DeviceLostCallback;
     /// <inheritdoc cref="FFI.DeviceDescriptorFFI.UncapturedErrorCallbackInfo"/>
-    public Action<ErrorType, ReadOnlySpan<byte>>? UncapturedErrorCallback;
+    public Action<Device, ErrorType, ReadOnlySpan<byte>>? UncapturedErrorCallback;
 }
