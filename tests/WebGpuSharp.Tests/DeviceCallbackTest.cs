@@ -135,6 +135,33 @@ public class DeviceCallbackTest
     }
 
     [Fact]
+    public void CollectingTheReceivedDevice_DoesNotReleaseTheOriginal()
+    {
+        var (instance, adapter) = CreateAdapter();
+        int errorCount = 0;
+        int lostCount = 0;
+        var device = adapter.RequestDeviceSync(new DeviceDescriptor
+        {
+            UncapturedErrorCallback = (_, _, _) => Interlocked.Increment(ref errorCount),
+            DeviceLostCallback = (_, _, _) => Interlocked.Increment(ref lostCount),
+        });
+
+        CauseValidationError(device);
+        PumpUntil(instance, () => Volatile.Read(ref errorCount) >= 1);
+        Assert.Equal(1, Volatile.Read(ref errorCount));
+
+        // Without its own reference, the wrapper given to the callback would release the original device here
+        for (int i = 0; i < 5; i++)
+        {
+            CollectGarbage();
+            Thread.Sleep(20);
+        }
+
+        Assert.Equal(0, Volatile.Read(ref lostCount));
+        GC.KeepAlive(device);
+    }
+
+    [Fact]
     public void DeviceLostCallback_IsSafeWhenLastReferenceIsReleased()
     {
         var (instance, adapter) = CreateAdapter();

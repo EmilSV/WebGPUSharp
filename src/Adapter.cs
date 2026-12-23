@@ -385,24 +385,6 @@ file static class RequestDeviceFunctions
     }
 }
 
-file static class DeviceCallbackHelper
-{
-    /// <summary>
-    /// Wraps a device borrowed from a native callback. The wrapper gets its own reference,
-    /// so it stays valid after the native callback has returned.
-    /// </summary>
-    public static unsafe Device? ToOwnedDevice(DeviceHandle* device, Instance instance)
-    {
-        if (device == null || DeviceHandle.IsNull(*device))
-        {
-            return null;
-        }
-
-        DeviceHandle.Reference(*device);
-        return device->ToSafeHandle(instance);
-    }
-}
-
 file static class DeviceLostFunctions
 {
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
@@ -418,7 +400,16 @@ file static class DeviceLostFunctions
             {
                 return;
             }
-            var managedDevice = DeviceCallbackHelper.ToOwnedDevice(device, instance);
+
+            // The device is passed without ownership, so the wrapper needs its own reference.
+            // It is null if creation failed or the last reference to the device was released.
+            Device? managedDevice = null;
+            if (!DeviceHandle.IsNull(*device))
+            {
+                DeviceHandle.Reference(*device);
+                managedDevice = device->ToSafeHandle(instance);
+            }
+
             var length = message.Length;
             var arraySegment = new ArraySegment<byte>(ArrayPool<byte>.Shared.Rent((int)length), 0, (int)length);
             message.AsSpan().CopyTo(arraySegment);
@@ -466,7 +457,11 @@ file static class DeviceErrorFunctions
             {
                 return;
             }
-            var managedDevice = DeviceCallbackHelper.ToOwnedDevice(device, instance);
+
+            // The device is passed without ownership, so the wrapper needs its own reference
+            DeviceHandle.Reference(*device);
+            var managedDevice = device->ToSafeHandle(instance)!;
+
             var length = message.Length;
             var arraySegment = new ArraySegment<byte>(ArrayPool<byte>.Shared.Rent((int)length), 0, (int)length);
             message.AsSpan().CopyTo(arraySegment);
@@ -477,7 +472,7 @@ file static class DeviceErrorFunctions
                     var (managedDevice, type, arraySegment, callback) = state;
                     try
                     {
-                        callback(managedDevice!, type, arraySegment.AsSpan());
+                        callback(managedDevice, type, arraySegment.AsSpan());
                     }
                     catch (Exception e)
                     {
