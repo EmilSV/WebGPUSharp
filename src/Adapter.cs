@@ -125,7 +125,10 @@ public sealed class Adapter :
                 UncapturedErrorCallbackInfo = {
                     Callback = &DeviceErrorFunctions.DelegateCallback,
                     Userdata1 = uncapturedErrorUserData,
-                    Userdata2 = descriptor.UncapturedErrorCallback != null ? AllocUserData(_instance) : null
+                    // Weak because this handle is never freed. A live Device keeps its Instance alive.
+                    Userdata2 = descriptor.UncapturedErrorCallback != null
+                        ? (void*)GCHandle.ToIntPtr(GCHandle.Alloc(_instance, GCHandleType.Weak))
+                        : null
                 }
             };
 
