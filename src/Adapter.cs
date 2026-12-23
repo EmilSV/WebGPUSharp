@@ -425,10 +425,9 @@ file static class DeviceLostFunctions
                     {
                         callback(managedDevice, lostReason, arraySegment.AsSpan());
                     }
-                    catch (Exception e)
+                    catch
                     {
-                        // An unhandled exception on a thread pool thread would terminate the process
-                        Console.Error.WriteLine($"Unhandled exception in {nameof(DeviceDescriptor.DeviceLostCallback)}: {e}");
+                        // Swallow exceptions to avoid crashing the process
                     }
                     finally
                     {
@@ -477,10 +476,9 @@ file static class DeviceErrorFunctions
                     {
                         callback(managedDevice, type, arraySegment.AsSpan());
                     }
-                    catch (Exception e)
+                    catch
                     {
-                        // An unhandled exception on a thread pool thread would terminate the process
-                        Console.Error.WriteLine($"Unhandled exception in {nameof(DeviceDescriptor.UncapturedErrorCallback)}: {e}");
+                        // Swallow exceptions to avoid crashing the process
                     }
                     finally
                     {
