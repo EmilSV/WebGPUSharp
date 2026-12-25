@@ -1,4 +1,5 @@
 using WebGpuSharp.FFI;
+using WebGpuSharp.Internal;
 using WebGpuSharp.Marshalling;
 
 
@@ -26,25 +27,25 @@ public readonly unsafe ref struct BufferReadWriteContext
         return false;
     }
 
+    /// <summary>
+    /// Gets a read-only span over the given mapped range of the buffer.
+    /// The span is empty if the range could not be retrieved, for example because it is not mapped.
+    /// </summary>
     /// <param name="buffer">The buffer to get const mapped range from.</param>
-    /// <inheritdoc cref="BufferHandle.GetConstMappedRange(nuint, nuint)"/>
+    /// <param name="offset">Offset in bytes, not elements, relative to the beginning of the buffer.</param>
+    /// <param name="size">
+    /// Number of <typeparamref name="T"/> elements, not bytes, to get.
+    /// If this is <see cref="WebGPU_FFI.WHOLE_MAP_SIZE"/>, the range extends from <paramref name="offset"/>
+    /// to the end of the buffer, and trailing bytes that do not fill a whole element are left out.
+    /// </param>
     public readonly ReadOnlySpan<T> GetConstMappedRange<T>(Buffer buffer, nuint offset, nuint size)
         where T : unmanaged
     {
-        nuint offsetInBytes = offset * (nuint)sizeof(T);
-        nuint sizeInBytes = size * (nuint)sizeof(T);
-
         foreach (Buffer item in _buffersUsedInContext)
         {
             if (item == buffer)
             {
-                void* ptr = WebGPUMarshal.GetHandle(buffer).GetConstMappedRange(offsetInBytes, sizeInBytes);
-                if (ptr == null)
-                {
-                    return [];
-                }
-
-                return new ReadOnlySpan<T>(ptr, (int)size);
+                return MappedRangeUtils.GetConstMappedRange<T>(WebGPUMarshal.GetHandle(buffer), offset, size);
             }
         }
 
@@ -53,7 +54,7 @@ public readonly unsafe ref struct BufferReadWriteContext
 
 
     /// <param name="buffer">The buffer to get const mapped range from.</param>
-    /// <inheritdoc cref="BufferHandle.GetConstMappedRange(nuint, nuint)"/>
+    /// <inheritdoc cref="GetConstMappedRange{T}(Buffer, nuint, nuint)"/>
     public readonly ReadOnlySpan<T> GetConstMappedRange<T>(Buffer buffer)
         where T : unmanaged
     {
@@ -76,25 +77,25 @@ public readonly unsafe ref struct BufferReadWriteContext
         throw new WebGPUNotInReadWriteContextException("Buffer is not in read/write context");
     }
 
+    /// <summary>
+    /// Gets a span over the given mapped range of the buffer.
+    /// The span is empty if the range could not be retrieved, for example because it is not mapped.
+    /// </summary>
     /// <param name="buffer">The buffer to get mapped range from.</param>
-    /// <inheritdoc cref="BufferHandle.GetMappedRange(nuint, nuint)"/>
+    /// <param name="offset">Offset in bytes, not elements, relative to the beginning of the buffer.</param>
+    /// <param name="size">
+    /// Number of <typeparamref name="T"/> elements, not bytes, to get.
+    /// If this is <see cref="WebGPU_FFI.WHOLE_MAP_SIZE"/>, the range extends from <paramref name="offset"/>
+    /// to the end of the buffer, and trailing bytes that do not fill a whole element are left out.
+    /// </param>
     public readonly Span<T> GetMappedRange<T>(Buffer buffer, nuint offset, nuint size)
         where T : unmanaged
     {
-        nuint offsetInBytes = offset * (nuint)sizeof(T);
-        nuint sizeInBytes = size * (nuint)sizeof(T);
-
         foreach (var item in _buffersUsedInContext)
         {
             if (item == buffer)
             {
-                void* ptr = WebGPUMarshal.GetHandle(buffer).GetMappedRange(offsetInBytes, sizeInBytes);
-                if (ptr == null)
-                {
-                    return [];
-                }
-
-                return new Span<T>(ptr, (int)size);
+                return MappedRangeUtils.GetMappedRange<T>(WebGPUMarshal.GetHandle(buffer), offset, size);
             }
         }
 
@@ -102,7 +103,7 @@ public readonly unsafe ref struct BufferReadWriteContext
     }
 
     /// <param name="buffer">The buffer to get mapped range from.</param>
-    /// <inheritdoc cref="BufferHandle.GetMappedRange(nuint, nuint)"/>
+    /// <inheritdoc cref="GetMappedRange{T}(Buffer, nuint, nuint)"/>
     public readonly Span<T> GetMappedRange<T>(Buffer buffer)
         where T : unmanaged
     {

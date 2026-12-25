@@ -197,16 +197,24 @@ public sealed class Buffer :
         }
     }
 
+    /// <summary>
+    /// Gets a read-only span over the given mapped range of the buffer.
+    /// The span is empty if the range could not be retrieved, for example because it is not mapped.
+    /// </summary>
+    /// <param name="offset">Offset in bytes, not elements, relative to the beginning of the buffer.</param>
+    /// <param name="size">
+    /// Number of <typeparamref name="T"/> elements, not bytes, to get.
+    /// If this is <see cref="WebGPU_FFI.WHOLE_MAP_SIZE"/>, the range extends from <paramref name="offset"/>
+    /// to the end of the buffer, and trailing bytes that do not fill a whole element are left out.
+    /// </param>
     /// <param name="callback">The callback to be called with the mapped range.</param>
-    /// <inheritdoc cref="BufferHandle.GetConstMappedRange(nuint, nuint)"/>
     public unsafe void GetConstMappedRange<T>(nuint offset, nuint size, Action<ReadOnlySpan<T>> callback)
         where T : unmanaged
     {
         _readWriteStateChangeLock.AddReadWriteLock();
         try
         {
-            void* ptr = Handle.GetConstMappedRange(offset, size * (nuint)sizeof(T));
-            var span = ptr == null ? [] : new ReadOnlySpan<T>(ptr, (int)size);
+            var span = MappedRangeUtils.GetConstMappedRange<T>(Handle, offset, size);
             callback(span);
         }
         finally
@@ -230,8 +238,7 @@ public sealed class Buffer :
         _readWriteStateChangeLock.AddReadWriteLock();
         try
         {
-            void* ptr = Handle.GetConstMappedRange(offset, size * (nuint)sizeof(T));
-            var span = ptr == null ? [] : new ReadOnlySpan<T>(ptr, (int)size);
+            var span = MappedRangeUtils.GetConstMappedRange<T>(Handle, offset, size);
             return callback(span);
         }
         finally
@@ -249,8 +256,7 @@ public sealed class Buffer :
         _readWriteStateChangeLock.AddReadWriteLock();
         try
         {
-            void* ptr = Handle.GetConstMappedRange(offset, size * (nuint)sizeof(T));
-            var span = ptr == null ? [] : new ReadOnlySpan<T>(ptr, (int)size);
+            var span = MappedRangeUtils.GetConstMappedRange<T>(Handle, offset, size);
             callback(span, state);
         }
         finally
@@ -266,7 +272,7 @@ public sealed class Buffer :
         GetConstMappedRange<byte, TState>(offset, size, callback, state);
     }
 
-    /// <inheritdoc cref="GetConstMappedRange{T, TState}(nuint, nuint, ReadContextDelegateWithState{T, TState}, ref TState)"/>
+    /// <inheritdoc cref="GetConstMappedRange{T, TState}(nuint, nuint, Action{ReadOnlySpan{T}, TState}, TState)"/>
     public unsafe TResult GetConstMappedRange<TResult, T, TState>(nuint offset, nuint size, Func<ReadOnlySpan<T>, TState, TResult> callback, TState state)
         where T : unmanaged
         where TState : allows ref struct
@@ -274,8 +280,7 @@ public sealed class Buffer :
         _readWriteStateChangeLock.AddReadWriteLock();
         try
         {
-            void* ptr = Handle.GetConstMappedRange(offset, size * (nuint)sizeof(T));
-            var span = ptr == null ? [] : new ReadOnlySpan<T>(ptr, (int)size);
+            var span = MappedRangeUtils.GetConstMappedRange<T>(Handle, offset, size);
             return callback(span, state);
         }
         finally
@@ -299,16 +304,24 @@ public sealed class Buffer :
         GetConstMappedRange(0, (nuint)(GetSize() / (ulong)sizeof(T)), callback, state);
     }
 
+    /// <summary>
+    /// Gets a span over the given mapped range of the buffer.
+    /// The span is empty if the range could not be retrieved, for example because it is not mapped.
+    /// </summary>
+    /// <param name="offset">Offset in bytes, not elements, relative to the beginning of the buffer.</param>
+    /// <param name="size">
+    /// Number of <typeparamref name="T"/> elements, not bytes, to get.
+    /// If this is <see cref="WebGPU_FFI.WHOLE_MAP_SIZE"/>, the range extends from <paramref name="offset"/>
+    /// to the end of the buffer, and trailing bytes that do not fill a whole element are left out.
+    /// </param>
     /// <param name="callback">The callback to be called with the mapped range.</param>
-    /// <inheritdoc cref="BufferHandle.GetMappedRange(nuint, nuint)"/>
     public unsafe void GetMappedRange<T>(nuint offset, nuint size, Action<Span<T>> callback)
         where T : unmanaged
     {
         _readWriteStateChangeLock.AddReadWriteLock();
         try
         {
-            void* ptr = Handle.GetMappedRange(offset, size * (nuint)sizeof(T));
-            var span = ptr == null ? [] : new Span<T>(ptr, (int)size);
+            var span = MappedRangeUtils.GetMappedRange<T>(Handle, offset, size);
             callback(span);
         }
         finally
@@ -323,15 +336,14 @@ public sealed class Buffer :
         GetMappedRange<byte>(offset, size, callback);
     }
 
-    /// <inheritdoc cref="GetMappedRange{T}(nuint, nuint, ReadWriteContextDelegate{T})"/>
+    /// <inheritdoc cref="GetMappedRange{T}(nuint, nuint, Action{Span{T}})"/>
     public unsafe TResult GetMappedRange<TResult, T>(nuint offset, nuint size, Func<Span<T>, TResult> callback)
         where T : unmanaged
     {
         _readWriteStateChangeLock.AddReadWriteLock();
         try
         {
-            void* ptr = Handle.GetMappedRange(offset, size * (nuint)sizeof(T));
-            var span = ptr == null ? [] : new Span<T>(ptr, (int)size);
+            var span = MappedRangeUtils.GetMappedRange<T>(Handle, offset, size);
             return callback(span);
         }
         finally
@@ -362,8 +374,7 @@ public sealed class Buffer :
         _readWriteStateChangeLock.AddReadWriteLock();
         try
         {
-            void* ptr = Handle.GetMappedRange(offset, size * (nuint)sizeof(T));
-            var span = ptr == null ? [] : new Span<T>(ptr, (int)size);
+            var span = MappedRangeUtils.GetMappedRange<T>(Handle, offset, size);
             callback(span, state);
         }
         finally
@@ -387,8 +398,7 @@ public sealed class Buffer :
         _readWriteStateChangeLock.AddReadWriteLock();
         try
         {
-            void* ptr = Handle.GetMappedRange(offset, size * (nuint)sizeof(T));
-            var span = ptr == null ? [] : new Span<T>(ptr, (int)size);
+            var span = MappedRangeUtils.GetMappedRange<T>(Handle, offset, size);
             return callback(span, state);
         }
         finally
