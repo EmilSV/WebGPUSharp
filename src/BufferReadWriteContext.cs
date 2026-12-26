@@ -85,8 +85,8 @@ public readonly unsafe ref struct BufferReadWriteContext
     }
 
     /// <summary>
-    /// Gets a span over the given mapped range of the buffer.
-    /// The span is empty if the range could not be retrieved, for example because it is not mapped.
+    /// Returns a span over the mapped range.
+    /// The span is empty if the range could not be retrieved, see <see href="https://webgpu-native.github.io/webgpu-headers/BufferMapping.html#MappedRangeBehavior">MappedRangeBehavior</see> for error conditions and guarantees.
     /// </summary>
     /// <param name="buffer">The buffer to get mapped range from.</param>
     /// <param name="offset">Offset in bytes relative to the beginning of the buffer.</param>

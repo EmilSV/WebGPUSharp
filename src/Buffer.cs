@@ -317,8 +317,8 @@ public sealed class Buffer :
     }
 
     /// <summary>
-    /// Gets a span over the given mapped range of the buffer.
-    /// The span is empty if the range could not be retrieved, for example because it is not mapped.
+    /// Calls the callback with a span over the mapped range.
+    /// The span is empty if the range could not be retrieved, see <see href="https://webgpu-native.github.io/webgpu-headers/BufferMapping.html#MappedRangeBehavior">MappedRangeBehavior</see> for error conditions and guarantees.
     /// </summary>
     /// <param name="offset">Offset in bytes relative to the beginning of the buffer.</param>
     /// <param name="size">
