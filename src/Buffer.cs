@@ -203,7 +203,7 @@ public sealed class Buffer :
     /// The span is empty if the range could not be retrieved, see MappedRangeBehavior for error conditions and guarantees.
     /// This function is safe to call inside spontaneous callbacks (see CallbackReentrancy).
     /// </summary>
-    /// <param name="offset">Offset in bytes, not elements, relative to the beginning of the buffer.</param>
+    /// <param name="offset">Offset in bytes relative to the beginning of the buffer.</param>
     /// <param name="size">
     /// Number of <typeparamref name="T"/> elements, not bytes, to get.
     /// If this is <see cref="WebGPU_FFI.WHOLE_MAP_SIZE"/>, the range extends from <paramref name="offset"/>
@@ -322,7 +322,7 @@ public sealed class Buffer :
     /// Gets a span over the given mapped range of the buffer.
     /// The span is empty if the range could not be retrieved, for example because it is not mapped.
     /// </summary>
-    /// <param name="offset">Offset in bytes, not elements, relative to the beginning of the buffer.</param>
+    /// <param name="offset">Offset in bytes relative to the beginning of the buffer.</param>
     /// <param name="size">
     /// Number of <typeparamref name="T"/> elements, not bytes, to get.
     /// If this is <see cref="WebGPU_FFI.WHOLE_MAP_SIZE"/>, the range extends from <paramref name="offset"/>

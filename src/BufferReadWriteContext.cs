@@ -33,7 +33,7 @@ public readonly unsafe ref struct BufferReadWriteContext
     /// This function is safe to call inside spontaneous callbacks (see CallbackReentrancy).
     /// </summary>
     /// <param name="buffer">The buffer to get const mapped range from.</param>
-    /// <param name="offset">Offset in bytes, not elements, relative to the beginning of the buffer.</param>
+    /// <param name="offset">Offset in bytes relative to the beginning of the buffer.</param>
     /// <param name="size">
     /// Number of <typeparamref name="T"/> elements, not bytes, to get.
     /// If this is <see cref="WebGPU_FFI.WHOLE_MAP_SIZE"/>, the range extends from <paramref name="offset"/>
@@ -91,7 +91,7 @@ public readonly unsafe ref struct BufferReadWriteContext
     /// The span is empty if the range could not be retrieved, for example because it is not mapped.
     /// </summary>
     /// <param name="buffer">The buffer to get mapped range from.</param>
-    /// <param name="offset">Offset in bytes, not elements, relative to the beginning of the buffer.</param>
+    /// <param name="offset">Offset in bytes relative to the beginning of the buffer.</param>
     /// <param name="size">
     /// Number of <typeparamref name="T"/> elements, not bytes, to get.
     /// If this is <see cref="WebGPU_FFI.WHOLE_MAP_SIZE"/>, the range extends from <paramref name="offset"/>
