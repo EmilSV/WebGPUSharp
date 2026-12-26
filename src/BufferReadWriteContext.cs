@@ -27,8 +27,10 @@ public readonly unsafe ref struct BufferReadWriteContext
     }
 
     /// <summary>
-    /// Gets a read-only span over the given mapped range of the buffer.
-    /// The span is empty if the range could not be retrieved, for example because it is not mapped.
+    /// Returns a read-only span over the mapped range.
+    /// It must not be written; writing to this range causes undefined behavior.
+    /// The span is empty if the range could not be retrieved, see MappedRangeBehavior for error conditions and guarantees.
+    /// This function is safe to call inside spontaneous callbacks (see CallbackReentrancy).
     /// </summary>
     /// <param name="buffer">The buffer to get const mapped range from.</param>
     /// <param name="offset">Offset in bytes, not elements, relative to the beginning of the buffer.</param>
