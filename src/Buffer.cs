@@ -17,7 +17,6 @@ public sealed class Buffer :
 {
     internal readonly ReadWriteStateChangeHandleLock _readWriteStateChangeLock;
     private readonly Instance _instance;
-    // The size and usage of a buffer never change after creation.
     private readonly ulong _size;
     private readonly BufferUsage _usage;
 
