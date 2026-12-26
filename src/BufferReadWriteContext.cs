@@ -28,7 +28,7 @@ public readonly unsafe ref struct BufferReadWriteContext
 
     /// <summary>
     /// Returns a read-only span over the mapped range.
-    /// The span is empty if the range could not be retrieved, see MappedRangeBehavior for error conditions and guarantees.
+    /// The span is empty if the range could not be retrieved, see <see href="https://webgpu-native.github.io/webgpu-headers/BufferMapping.html#MappedRangeBehavior">MappedRangeBehavior</see> for error conditions and guarantees.
     /// This function is safe to call inside spontaneous callbacks (see CallbackReentrancy).
     /// </summary>
     /// <param name="buffer">The buffer to get const mapped range from.</param>
