@@ -205,7 +205,7 @@ public sealed class Buffer :
     /// </summary>
     /// <param name="offset">Offset in bytes relative to the beginning of the buffer.</param>
     /// <param name="size">
-    /// Number of <typeparamref name="T"/> elements, not bytes, to get.
+    /// Number of <typeparamref name="T"/> elements to get.
     /// If this is <see cref="WebGPU_FFI.WHOLE_MAP_SIZE"/>, the range extends from <paramref name="offset"/>
     /// to the end of the buffer, and trailing bytes that do not fill a whole element are left out.
     /// </param>
@@ -324,7 +324,7 @@ public sealed class Buffer :
     /// </summary>
     /// <param name="offset">Offset in bytes relative to the beginning of the buffer.</param>
     /// <param name="size">
-    /// Number of <typeparamref name="T"/> elements, not bytes, to get.
+    /// Number of <typeparamref name="T"/> elements to get.
     /// If this is <see cref="WebGPU_FFI.WHOLE_MAP_SIZE"/>, the range extends from <paramref name="offset"/>
     /// to the end of the buffer, and trailing bytes that do not fill a whole element are left out.
     /// </param>
