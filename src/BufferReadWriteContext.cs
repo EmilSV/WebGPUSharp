@@ -1,5 +1,4 @@
 using WebGpuSharp.FFI;
-using WebGpuSharp.Internal;
 using WebGpuSharp.Marshalling;
 
 
@@ -45,7 +44,15 @@ public readonly unsafe ref struct BufferReadWriteContext
         {
             if (item == buffer)
             {
-                return MappedRangeUtils.GetConstMappedRange<T>(WebGPUMarshal.GetHandle(buffer), offset, size);
+                bool wholeSize = size == WebGPU_FFI.WHOLE_MAP_SIZE;
+                void* ptr = WebGPUMarshal.GetHandle(buffer).GetConstMappedRange(offset, wholeSize ? size : size * (nuint)sizeof(T));
+                nuint length = wholeSize ? ((nuint)buffer.GetSize() - offset) / (nuint)sizeof(T) : size;
+                if (ptr == null)
+                {
+                    return [];
+                }
+
+                return new ReadOnlySpan<T>(ptr, (int)length);
             }
         }
 
@@ -95,7 +102,15 @@ public readonly unsafe ref struct BufferReadWriteContext
         {
             if (item == buffer)
             {
-                return MappedRangeUtils.GetMappedRange<T>(WebGPUMarshal.GetHandle(buffer), offset, size);
+                bool wholeSize = size == WebGPU_FFI.WHOLE_MAP_SIZE;
+                void* ptr = WebGPUMarshal.GetHandle(buffer).GetMappedRange(offset, wholeSize ? size : size * (nuint)sizeof(T));
+                nuint length = wholeSize ? ((nuint)buffer.GetSize() - offset) / (nuint)sizeof(T) : size;
+                if (ptr == null)
+                {
+                    return [];
+                }
+
+                return new Span<T>(ptr, (int)length);
             }
         }
 
