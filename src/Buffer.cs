@@ -17,10 +17,14 @@ public sealed class Buffer :
 {
     internal readonly ReadWriteStateChangeHandleLock _readWriteStateChangeLock;
     private readonly Instance _instance;
+    private readonly ulong _size;
+    private readonly BufferUsage _usage;
 
     private Buffer(BufferHandle handle, Instance instance) : base(handle)
     {
         _instance = instance;
+        _size = handle.GetSize();
+        _usage = handle.GetUsage();
         _readWriteStateChangeLock = ReadWriteStateChangeHandleLock.Get(handle.GetAddress());
     }
 
@@ -197,16 +201,27 @@ public sealed class Buffer :
         }
     }
 
+    /// <summary>
+    /// Calls the callback with a read-only span over the mapped range.
+    /// The span is empty if the range could not be retrieved, see <see href="https://webgpu-native.github.io/webgpu-headers/BufferMapping.html#MappedRangeBehavior">MappedRangeBehavior</see> for error conditions and guarantees.
+    /// </summary>
+    /// <param name="offset">Offset in bytes relative to the beginning of the buffer.</param>
+    /// <param name="size">
+    /// Number of <typeparamref name="T"/> elements to get.
+    /// If this is <see cref="WebGPU_FFI.WHOLE_MAP_SIZE"/>, the range extends from <paramref name="offset"/>
+    /// to the end of the buffer, and trailing bytes that do not fill a whole element are left out.
+    /// </param>
     /// <param name="callback">The callback to be called with the mapped range.</param>
-    /// <inheritdoc cref="BufferHandle.GetConstMappedRange(nuint, nuint)"/>
     public unsafe void GetConstMappedRange<T>(nuint offset, nuint size, Action<ReadOnlySpan<T>> callback)
         where T : unmanaged
     {
         _readWriteStateChangeLock.AddReadWriteLock();
         try
         {
-            void* ptr = Handle.GetConstMappedRange(offset, size * (nuint)sizeof(T));
-            var span = ptr == null ? [] : new ReadOnlySpan<T>(ptr, (int)size);
+            bool wholeSize = size == WebGPU_FFI.WHOLE_MAP_SIZE;
+            void* ptr = Handle.GetConstMappedRange(offset, wholeSize ? size : size * (nuint)sizeof(T));
+            nuint length = wholeSize ? ((nuint)GetSize() - offset) / (nuint)sizeof(T) : size;
+            var span = ptr == null ? [] : new ReadOnlySpan<T>(ptr, (int)length);
             callback(span);
         }
         finally
@@ -230,8 +245,10 @@ public sealed class Buffer :
         _readWriteStateChangeLock.AddReadWriteLock();
         try
         {
-            void* ptr = Handle.GetConstMappedRange(offset, size * (nuint)sizeof(T));
-            var span = ptr == null ? [] : new ReadOnlySpan<T>(ptr, (int)size);
+            bool wholeSize = size == WebGPU_FFI.WHOLE_MAP_SIZE;
+            void* ptr = Handle.GetConstMappedRange(offset, wholeSize ? size : size * (nuint)sizeof(T));
+            nuint length = wholeSize ? ((nuint)GetSize() - offset) / (nuint)sizeof(T) : size;
+            var span = ptr == null ? [] : new ReadOnlySpan<T>(ptr, (int)length);
             return callback(span);
         }
         finally
@@ -249,8 +266,10 @@ public sealed class Buffer :
         _readWriteStateChangeLock.AddReadWriteLock();
         try
         {
-            void* ptr = Handle.GetConstMappedRange(offset, size * (nuint)sizeof(T));
-            var span = ptr == null ? [] : new ReadOnlySpan<T>(ptr, (int)size);
+            bool wholeSize = size == WebGPU_FFI.WHOLE_MAP_SIZE;
+            void* ptr = Handle.GetConstMappedRange(offset, wholeSize ? size : size * (nuint)sizeof(T));
+            nuint length = wholeSize ? ((nuint)GetSize() - offset) / (nuint)sizeof(T) : size;
+            var span = ptr == null ? [] : new ReadOnlySpan<T>(ptr, (int)length);
             callback(span, state);
         }
         finally
@@ -266,7 +285,7 @@ public sealed class Buffer :
         GetConstMappedRange<byte, TState>(offset, size, callback, state);
     }
 
-    /// <inheritdoc cref="GetConstMappedRange{T, TState}(nuint, nuint, ReadContextDelegateWithState{T, TState}, ref TState)"/>
+    /// <inheritdoc cref="GetConstMappedRange{T, TState}(nuint, nuint, Action{ReadOnlySpan{T}, TState}, TState)"/>
     public unsafe TResult GetConstMappedRange<TResult, T, TState>(nuint offset, nuint size, Func<ReadOnlySpan<T>, TState, TResult> callback, TState state)
         where T : unmanaged
         where TState : allows ref struct
@@ -274,8 +293,10 @@ public sealed class Buffer :
         _readWriteStateChangeLock.AddReadWriteLock();
         try
         {
-            void* ptr = Handle.GetConstMappedRange(offset, size * (nuint)sizeof(T));
-            var span = ptr == null ? [] : new ReadOnlySpan<T>(ptr, (int)size);
+            bool wholeSize = size == WebGPU_FFI.WHOLE_MAP_SIZE;
+            void* ptr = Handle.GetConstMappedRange(offset, wholeSize ? size : size * (nuint)sizeof(T));
+            nuint length = wholeSize ? ((nuint)GetSize() - offset) / (nuint)sizeof(T) : size;
+            var span = ptr == null ? [] : new ReadOnlySpan<T>(ptr, (int)length);
             return callback(span, state);
         }
         finally
@@ -299,16 +320,27 @@ public sealed class Buffer :
         GetConstMappedRange(0, (nuint)(GetSize() / (ulong)sizeof(T)), callback, state);
     }
 
+    /// <summary>
+    /// Calls the callback with a span over the mapped range.
+    /// The span is empty if the range could not be retrieved, see <see href="https://webgpu-native.github.io/webgpu-headers/BufferMapping.html#MappedRangeBehavior">MappedRangeBehavior</see> for error conditions and guarantees.
+    /// </summary>
+    /// <param name="offset">Offset in bytes relative to the beginning of the buffer.</param>
+    /// <param name="size">
+    /// Number of <typeparamref name="T"/> elements to get.
+    /// If this is <see cref="WebGPU_FFI.WHOLE_MAP_SIZE"/>, the range extends from <paramref name="offset"/>
+    /// to the end of the buffer, and trailing bytes that do not fill a whole element are left out.
+    /// </param>
     /// <param name="callback">The callback to be called with the mapped range.</param>
-    /// <inheritdoc cref="BufferHandle.GetMappedRange(nuint, nuint)"/>
     public unsafe void GetMappedRange<T>(nuint offset, nuint size, Action<Span<T>> callback)
         where T : unmanaged
     {
         _readWriteStateChangeLock.AddReadWriteLock();
         try
         {
-            void* ptr = Handle.GetMappedRange(offset, size * (nuint)sizeof(T));
-            var span = ptr == null ? [] : new Span<T>(ptr, (int)size);
+            bool wholeSize = size == WebGPU_FFI.WHOLE_MAP_SIZE;
+            void* ptr = Handle.GetMappedRange(offset, wholeSize ? size : size * (nuint)sizeof(T));
+            nuint length = wholeSize ? ((nuint)GetSize() - offset) / (nuint)sizeof(T) : size;
+            var span = ptr == null ? [] : new Span<T>(ptr, (int)length);
             callback(span);
         }
         finally
@@ -323,15 +355,17 @@ public sealed class Buffer :
         GetMappedRange<byte>(offset, size, callback);
     }
 
-    /// <inheritdoc cref="GetMappedRange{T}(nuint, nuint, ReadWriteContextDelegate{T})"/>
+    /// <inheritdoc cref="GetMappedRange{T}(nuint, nuint, Action{Span{T}})"/>
     public unsafe TResult GetMappedRange<TResult, T>(nuint offset, nuint size, Func<Span<T>, TResult> callback)
         where T : unmanaged
     {
         _readWriteStateChangeLock.AddReadWriteLock();
         try
         {
-            void* ptr = Handle.GetMappedRange(offset, size * (nuint)sizeof(T));
-            var span = ptr == null ? [] : new Span<T>(ptr, (int)size);
+            bool wholeSize = size == WebGPU_FFI.WHOLE_MAP_SIZE;
+            void* ptr = Handle.GetMappedRange(offset, wholeSize ? size : size * (nuint)sizeof(T));
+            nuint length = wholeSize ? ((nuint)GetSize() - offset) / (nuint)sizeof(T) : size;
+            var span = ptr == null ? [] : new Span<T>(ptr, (int)length);
             return callback(span);
         }
         finally
@@ -362,8 +396,10 @@ public sealed class Buffer :
         _readWriteStateChangeLock.AddReadWriteLock();
         try
         {
-            void* ptr = Handle.GetMappedRange(offset, size * (nuint)sizeof(T));
-            var span = ptr == null ? [] : new Span<T>(ptr, (int)size);
+            bool wholeSize = size == WebGPU_FFI.WHOLE_MAP_SIZE;
+            void* ptr = Handle.GetMappedRange(offset, wholeSize ? size : size * (nuint)sizeof(T));
+            nuint length = wholeSize ? ((nuint)GetSize() - offset) / (nuint)sizeof(T) : size;
+            var span = ptr == null ? [] : new Span<T>(ptr, (int)length);
             callback(span, state);
         }
         finally
@@ -387,8 +423,10 @@ public sealed class Buffer :
         _readWriteStateChangeLock.AddReadWriteLock();
         try
         {
-            void* ptr = Handle.GetMappedRange(offset, size * (nuint)sizeof(T));
-            var span = ptr == null ? [] : new Span<T>(ptr, (int)size);
+            bool wholeSize = size == WebGPU_FFI.WHOLE_MAP_SIZE;
+            void* ptr = Handle.GetMappedRange(offset, wholeSize ? size : size * (nuint)sizeof(T));
+            nuint length = wholeSize ? ((nuint)GetSize() - offset) / (nuint)sizeof(T) : size;
+            var span = ptr == null ? [] : new Span<T>(ptr, (int)length);
             return callback(span, state);
         }
         finally
@@ -400,9 +438,9 @@ public sealed class Buffer :
     /// <inheritdoc cref="BufferHandle.GetMapState"/>
     public BufferMapState GetMapState() => Handle.GetMapState();
     /// <inheritdoc cref="BufferHandle.GetSize"/>
-    public ulong GetSize() => Handle.GetSize();
+    public ulong GetSize() => _size;
     /// <inheritdoc cref="BufferHandle.GetUsage"/>
-    public BufferUsage GetUsage() => Handle.GetUsage();
+    public BufferUsage GetUsage() => _usage;
 
     /// <inheritdoc cref="BufferHandle.Unmap"/>
     public void Unmap()
