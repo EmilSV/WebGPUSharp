@@ -17,13 +17,15 @@ public sealed class Buffer :
 {
     internal readonly ReadWriteStateChangeHandleLock _readWriteStateChangeLock;
     private readonly Instance _instance;
-    // The size of a buffer never changes after creation.
+    // The size and usage of a buffer never change after creation.
     private readonly ulong _size;
+    private readonly BufferUsage _usage;
 
     private Buffer(BufferHandle handle, Instance instance) : base(handle)
     {
         _instance = instance;
         _size = handle.GetSize();
+        _usage = handle.GetUsage();
         _readWriteStateChangeLock = ReadWriteStateChangeHandleLock.Get(handle.GetAddress());
     }
 
@@ -439,7 +441,7 @@ public sealed class Buffer :
     /// <inheritdoc cref="BufferHandle.GetSize"/>
     public ulong GetSize() => _size;
     /// <inheritdoc cref="BufferHandle.GetUsage"/>
-    public BufferUsage GetUsage() => Handle.GetUsage();
+    public BufferUsage GetUsage() => _usage;
 
     /// <inheritdoc cref="BufferHandle.Unmap"/>
     public void Unmap()
