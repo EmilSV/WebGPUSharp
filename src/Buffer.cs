@@ -199,7 +199,6 @@ public sealed class Buffer :
 
     /// <summary>
     /// Calls the callback with a read-only span over the mapped range.
-    /// It must not be written; writing to this range causes undefined behavior.
     /// The span is empty if the range could not be retrieved, see MappedRangeBehavior for error conditions and guarantees.
     /// This function is safe to call inside spontaneous callbacks (see CallbackReentrancy).
     /// </summary>
