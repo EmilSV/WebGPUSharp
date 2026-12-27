@@ -1,6 +1,20 @@
 
 # Changelog
 
+## [0.6.0] - 2026-12-27
+### Overview
+- Fixed device callbacks never being invoked and inconsistent units in the typed mapped range methods. Both fixes contain breaking changes.
+
+### Fixed
+- Fixed `DeviceDescriptor.UncapturedErrorCallback` and `DeviceDescriptor.DeviceLostCallback` never being invoked. ([#2](https://github.com/EmilSV/WebGPUSharp/issues/2))
+- Fixed the typed `GetMappedRange` and `GetConstMappedRange` methods using different units for `offset` and documenting the wrong ones. `offset` is now always in bytes and `size` in elements. ([#3](https://github.com/EmilSV/WebGPUSharp/issues/3))
+- Fixed `WHOLE_MAP_SIZE` not working with the typed `GetMappedRange` and `GetConstMappedRange` methods.
+
+### Changed
+- **Breaking:** `UncapturedErrorCallback` and `DeviceLostCallback` now receive the device as their first argument, e.g. `(device, type, message) => ...`. The device can be null in `DeviceLostCallback`.
+- **Breaking:** `BufferReadWriteContext.GetMappedRange<T>` and `BufferReadWriteContext.GetConstMappedRange<T>` now take `offset` in bytes instead of elements. Existing calls still compile, so multiply non-zero offsets by `sizeof(T)`.
+- `Buffer.GetSize()` and `Buffer.GetUsage()` now return cached values instead of making a native call.
+
 ## [0.5.5] - 2026-06-30
 ### Overview
 - Updated Dawn native binaries to the same version as chrome m150.
