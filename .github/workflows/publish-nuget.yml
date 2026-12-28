@@ -7,6 +7,9 @@ on:
 jobs:
   publish:
     runs-on: ubuntu-latest
+    permissions:
+      id-token: write # Request the OIDC token used for NuGet Trusted Publishing
+      contents: read
     
     steps:
     - name: Checkout code
@@ -42,5 +45,11 @@ jobs:
     - name: Pack NuGet package
       run: dotnet pack --configuration Release --no-build --output ./artifacts
       
+    - name: NuGet login
+      id: login
+      uses: NuGet/login@v1
+      with:
+        user: EmilVad
+
     - name: Publish to NuGet
-      run: dotnet nuget push ./artifacts/*.nupkg --api-key ${{ secrets.NUGET_API_KEY }} --source https://api.nuget.org/v3/index.json --skip-duplicate
+      run: dotnet nuget push ./artifacts/*.nupkg --api-key ${{ steps.login.outputs.NUGET_API_KEY }} --source https://api.nuget.org/v3/index.json --skip-duplicate
