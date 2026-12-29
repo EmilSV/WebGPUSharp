@@ -104,4 +104,6 @@ public enum SType
     RenderBundleEncoderResourceTable = 327762,
     DawnShaderSourceSPIRV = 327763,
     SharedBufferMemoryHostPointerDescriptor = 327764,
+    RequestAdapterOptionsVulkanUUIDs = 327765,
+    AdapterPropertiesVulkanUUIDs = 327766,
 }
